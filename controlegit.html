@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Controle - GitHub Version</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* [Todos os estilos CSS permanecem inalterados] */
+        /* ... */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <i class="fas fa-chart-line"></i>
+                Dashboard de Controle
+                <i class="fas fa-users"></i>
+            </h1>
+            <p class="subtitle">Controle de Presença em Eventos e Doações | Versão GitHub</p>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 10px;">
+                <i class="fas fa-info-circle"></i> Use os botões de exportação/importação para salvar e compartilhar dados
+            </p>
+        </header>
+        
+        <div class="tab-container">
+            <div class="tabs">
+                <div class="tab active" data-tab="attendance">
+                    <i class="fas fa-calendar-check"></i> Presença em Eventos
+                </div>
+                <div class="tab" data-tab="donations">
+                    <i class="fas fa-gem"></i> Controle de Doações
+                </div>
+            </div>
+            
+            <!-- Attendance Tab -->
+            <div class="tab-content active" id="attendance-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <i class="fas fa-calendar-check"></i> Gerenciamento de Presença
+                        </h2>
+                        <div class="card-controls">
+                            <button id="add-event-btn" class="primary">
+                                <i class="fas fa-plus"></i> Adicionar Evento
+                            </button>
+                            <button id="save-attendance-btn" class="success">
+                                <i class="fas fa-save"></i> Salvar Alterações
+                            </button>
+                            <button id="export-attendance-btn" class="secondary-btn">
+                                <i class="fas fa-download"></i> Exportar Dados
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Resto do conteúdo permanece igual -->
+                    <!-- ... -->
+                </div>
+            </div>
+            
+            <!-- Doações Tab -->
+            <div class="tab-content" id="donations-tab">
+                <div class="donation-dashboard-container">
+                    <div class="donation-sidebar">
+                        <h2 class="card-title"><i class="fas fa-user-plus"></i> Adicionar Jogador</h2>
+                        <!-- Formulário permanece igual -->
+                        <!-- ... -->
+                        
+                        <div class="export-options">
+                            <h2 class="card-title"><i class="fas fa-download"></i> Exportar Dados</h2>
+                            <button id="exportAllJSONBtn" class="secondary-btn">
+                                <i class="fas fa-file-code"></i> Exportar Todos os Dados (JSON)
+                            </button>
+                            <button id="importJSONBtn" class="secondary-btn">
+                                <i class="fas fa-file-upload"></i> Importar Dados (JSON)
+                            </button>
+                            <input type="file" id="importFileInput" accept=".json" style="display: none;">
+                            <div style="margin-top: 15px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                                <p style="font-size: 0.85rem; color: #94a3b8;">
+                                    <i class="fas fa-share-alt"></i> <strong>Compartilhar:</strong> Exporte o JSON e compartilhe o arquivo
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Resto do sidebar -->
+                        <!-- ... -->
+                    </div>
+                    
+                    <!-- Main content permanece igual -->
+                    <!-- ... -->
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Dashboard de Controle | Versão para GitHub/Gist</p>
+            <p><strong>Como usar:</strong> 1) Trabalhe normalmente 2) Exporte dados 3) Compartilhe JSON</p>
+            <p>Os dados não são salvos automaticamente - exporte regularmente!</p>
+        </footer>
+    </div>
+
+    <!-- Notificações -->
+    <div class="notification" id="notification">
+        <span id="notificationText">Operação realizada com sucesso!</span>
+    </div>
+
+    <div class="copy-notification" id="copyNotification">
+        <span id="copyNotificationText">Texto copiado para a área de transferência!</span>
+    </div>
+
+    <script>
+        // =================== DADOS INICIAIS ===================
+        let playerData = [];
+        let attendanceEvents = [];
+        let attendanceData = {};
+        let donationPlayers = [];
+        let currentWeek = getCurrentWeek();
+        let currentFilter = 'all';
+        let playersWithRequirements = [];
+        let playersFailedRequirements = [];
+        let weeklyHistory = [];
+
+        // =================== FUNÇÕES MODIFICADAS ===================
+
+        // Inicializar com dados de exemplo
+        function initializeData() {
+            loadDefaultData();
+            loadDefaultDonationData();
+        }
+
+        // Carregar dados padrão de presença
+        function loadDefaultData() {
+            playerData = [
+                { id: 1, Nome: 'KingNeverDie', Guild: 'VIG1' },
+                { id: 2, Nome: 'Prome7', Guild: 'VIG1' },
+                { id: 3, Nome: 'Ymir0', Guild: 'VIG2' },
+                { id: 4, Nome: 'Fefecha', Guild: 'VIG1' },
+                { id: 5, Nome: 'Buguzuga', Guild: 'VIG2' }
+            ];
+
+            attendanceEvents = [
+                { id: 'event1', date: '13/01', name: 'guerra' },
+                { id: 'event2', date: '14/01', name: 'vale' },
+                { id: 'event3', date: '14/01', name: 'ragnarok' },
+                { id: 'event4', date: '16/07', name: 'copa' },
+                { id: 'event5', date: '17/01', name: 'vale' }
+            ];
+
+            attendanceData = {};
+            playerData.forEach(player => {
+                attendanceData[player.Nome] = {};
+                attendanceEvents.forEach(event => {
+                    attendanceData[player.Nome][event.id] = false;
+                });
+            });
+
+            // Adicionar algumas presenças de exemplo
+            const initialAttendance = {
+                'KingNeverDie': ['event1', 'event2', 'event3', 'event4'],
+                'Prome7': ['event1', 'event4'],
+                'Ymir0': ['event2', 'event3'],
+                'Fefecha': ['event1', 'event2', 'event3', 'event4', 'event5'],
+                'Buguzuga': ['event1', 'event3']
+            };
+
+            for (const [playerName, events] of Object.entries(initialAttendance)) {
+                if (attendanceData[playerName]) {
+                    events.forEach(eventId => {
+                        attendanceData[playerName][eventId] = true;
+                    });
+                }
+            }
+        }
+
+        // Carregar dados padrão de doações
+        function loadDefaultDonationData() {
+            donationPlayers = [
+                {
+                    id: 1,
+                    name: 'KingNeverDie',
+                    guild: 'VIG1',
+                    weekDonations: currentWeek.days.map(day => ({...day, checked: true}))
+                },
+                {
+                    id: 2,
+                    name: 'Prome7',
+                    guild: 'VIG1',
+                    weekDonations: currentWeek.days.map((day, index) => ({
+                        ...day,
+                        checked: index < 5 // 5 dias doados
+                    }))
+                },
+                {
+                    id: 3,
+                    name: 'Ymir0',
+                    guild: 'VIG2',
+                    weekDonations: currentWeek.days.map((day, index) => ({
+                        ...day,
+                        checked: index < 3 // 3 dias doados
+                    }))
+                }
+            ];
+        }
+
+        // Salvar dados (apenas em memória)
+        function saveAttendanceData() {
+            showNotification('Dados de presença atualizados na memória');
+            updateRequirementsSections();
+        }
+
+        // Exportar dados de presença como JSON
+        function exportAttendanceData() {
+            const exportData = {
+                playerData,
+                attendanceEvents,
+                attendanceData,
+                exportDate: new Date().toISOString(),
+                type: 'attendance'
+            };
+            
+            downloadJSON(exportData, `dados-presenca-${new Date().toISOString().split('T')[0]}.json`);
+        }
+
+        // Exportar dados de doações como JSON
+        function exportDonationData() {
+            const exportData = {
+                donationPlayers,
+                currentWeek,
+                exportDate: new Date().toISOString(),
+                type: 'donations'
+            };
+            
+            downloadJSON(exportData, `dados-doacoes-${new Date().toISOString().split('T')[0]}.json`);
+        }
+
+        // Exportar todos os dados
+        function exportAllData() {
+            const exportData = {
+                attendance: {
+                    playerData,
+                    attendanceEvents,
+                    attendanceData
+                },
+                donations: {
+                    donationPlayers,
+                    currentWeek
+                },
+                history: {
+                    weeklyHistory
+                },
+                exportDate: new Date().toISOString(),
+                version: "1.0",
+                type: 'all'
+            };
+            
+            downloadJSON(exportData, `dados-completos-${new Date().toISOString().split('T')[0]}.json`);
+        }
+
+        // Função para baixar JSON
+        function downloadJSON(data, filename) {
+            const jsonContent = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            
+            showNotification(`Arquivo ${filename} exportado com sucesso!`);
+        }
+
+        // Função para importar dados
+        function importData(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    
+                    if (importedData.type === 'all' || importedData.attendance) {
+                        // Importar dados completos
+                        if (importedData.attendance) {
+                            playerData = importedData.attendance.playerData || [];
+                            attendanceEvents = importedData.attendance.attendanceEvents || [];
+                            attendanceData = importedData.attendance.attendanceData || {};
+                        }
+                        
+                        if (importedData.donations) {
+                            donationPlayers = importedData.donations.donationPlayers || [];
+                            currentWeek = importedData.donations.currentWeek || getCurrentWeek();
+                        }
+                        
+                        if (importedData.history) {
+                            weeklyHistory = importedData.history.weeklyHistory || [];
+                        }
+                        
+                        // Atualizar interface
+                        renderAttendanceTable();
+                        renderDonationPlayers();
+                        updateDonationStats();
+                        updateDonationFailureSummary();
+                        updateRequirementsSections();
+                        updateQuickCopyList();
+                        
+                        showNotification('Todos os dados importados com sucesso!');
+                    } else if (importedData.type === 'attendance') {
+                        // Importar apenas dados de presença
+                        playerData = importedData.playerData || [];
+                        attendanceEvents = importedData.attendanceEvents || [];
+                        attendanceData = importedData.attendanceData || {};
+                        
+                        renderAttendanceTable();
+                        updateRequirementsSections();
+                        showNotification('Dados de presença importados com sucesso!');
+                    } else if (importedData.type === 'donations') {
+                        // Importar apenas dados de doações
+                        donationPlayers = importedData.donationPlayers || [];
+                        currentWeek = importedData.currentWeek || getCurrentWeek();
+                        
+                        renderDonationPlayers();
+                        updateDonationStats();
+                        updateDonationFailureSummary();
+                        updateQuickCopyList();
+                        updateRequirementsSections();
+                        showNotification('Dados de doações importados com sucesso!');
+                    } else {
+                        showNotification('Formato de arquivo não reconhecido!', 'error');
+                    }
+                } catch (error) {
+                    console.error('Erro ao importar:', error);
+                    showNotification('Erro ao importar arquivo!', 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // Função para lidar com upload de arquivo
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                if (confirm('Importar dados substituirá os dados atuais. Deseja continuar?')) {
+                    importData(file);
+                }
+            }
+            event.target.value = '';
+        }
+
+        // [Restante das funções permanece igual]
+        // ...
+
+        // =================== CONFIGURAÇÃO DE EVENT LISTENERS ===================
+
+        function setupEventListeners() {
+            // [Event listeners originais]
+            // ...
+            
+            // Novos listeners para exportação/importação
+            document.getElementById('export-attendance-btn').addEventListener('click', exportAttendanceData);
+            document.getElementById('exportAllJSONBtn').addEventListener('click', exportAllData);
+            document.getElementById('importJSONBtn').addEventListener('click', function() {
+                document.getElementById('importFileInput').click();
+            });
+            document.getElementById('importFileInput').addEventListener('change', handleFileUpload);
+            
+            // Botão para exportar dados de doações
+            const exportDonationsBtn = document.createElement('button');
+            exportDonationsBtn.className = 'secondary-btn';
+            exportDonationsBtn.id = 'exportDonationsJSONBtn';
+            exportDonationsBtn.innerHTML = '<i class="fas fa-file-export"></i> Exportar Dados de Doações (JSON)';
+            exportDonationsBtn.addEventListener('click', exportDonationData);
+            
+            // Adicionar ao container de exportação
+            const exportOptions = document.querySelector('.export-options');
+            exportOptions.insertBefore(exportDonationsBtn, exportOptions.querySelector('#importJSONBtn'));
+        }
+
+        // =================== INICIALIZAÇÃO ===================
+
+        function initDashboard() {
+            initializeData();
+            renderAttendanceTable();
+            renderDonationPlayers();
+            updateDonationStats();
+            updateDonationFailureSummary();
+            updateRequirementsSections();
+            updateQuickCopyList();
+            setupEventListeners();
+            
+            // Mostrar mensagem inicial
+            setTimeout(() => {
+                showNotification('Bem-vindo ao Dashboard! Exporte os dados para salvar seu progresso.');
+            }, 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
